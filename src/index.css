@@ -162,6 +162,10 @@ small{
   position: relative;
   overflow: hidden;
   flex-wrap: wrap;
+  /* Orbiting drags the mouse across the overlay text; selecting it would let
+     the browser start a native drag of that text on the next press */
+  -webkit-user-select: none;
+  user-select: none;
 }
 .viewport:hover{
   cursor: grab;

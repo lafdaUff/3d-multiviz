@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { DragControls } from '@react-three/drei';
+import { useThree, type ThreeEvent } from '@react-three/fiber';
 import Model from './Model';
 import type { ModelData } from './Experience';
 
 // Position each model was dragged to, keyed by model link
 export type DragOffsets = Record<string, [number, number, number]>;
+
+// DragControls starts a drag after 1px of movement, and a click that ends a drag is ignored, so the
+// slight wobble of an ordinary click swallowed it. Moves up to 3px are what use-gesture calls a tap.
+const DRAG_CONFIG = { threshold: 4 };
 
 interface DraggableModelProps {
     modelInfo: ModelData;
@@ -59,11 +64,46 @@ export default function DraggableModel({
         ];
     }
 
+    // The camera controls, which DragControls only turns off once the drag passes DRAG_CONFIG's threshold
+    const cameraControls = useThree(state => state.controls) as { enabled: boolean } | null;
+    // Whether the camera controls were on when the press began, so pointer up puts them back
+    const controlsEnabledBeforePress = useRef<boolean | null>(null);
+
+    function handlePressStart(event: ThreeEvent<PointerEvent>) {
+        // R3F hands the press to every model under the pointer, front to back, and DragControls never
+        // stops it, so models behind would start dragging too. This group receives it right after the
+        // DragControls inside it. That DragControls has already captured the pointer, and R3F ignores
+        // stopPropagation from an object that isn't capturing, so this group captures it first.
+        (event.target as Element).setPointerCapture(event.pointerId);
+        event.stopPropagation();
+
+        // The camera controls listen on the same element as R3F, which was attached first, so turning
+        // them off here makes them ignore this press. Otherwise they orbit through the first pixels
+        // of the drag, and their damping keeps the camera turning after that.
+        if (cameraControls) {
+            controlsEnabledBeforePress.current = cameraControls.enabled;
+            cameraControls.enabled = false;
+        }
+    }
+
+    function handlePressEnd(event: ThreeEvent<PointerEvent>) {
+        // Released on pointer up, like DragControls does with its own capture. While any capture is
+        // left, R3F ignores stopPropagation, so the click that follows would also reach the
+        // background plane behind the model, which clears the selection.
+        (event.target as Element).releasePointerCapture(event.pointerId);
+
+        if (cameraControls && controlsEnabledBeforePress.current !== null) {
+            cameraControls.enabled = controlsEnabledBeforePress.current;
+            controlsEnabledBeforePress.current = null;
+        }
+    }
+
     return (
-        <group position={mountOffset}>
+        <group position={mountOffset} onPointerDown={handlePressStart} onPointerUp={handlePressEnd}>
             <DragControls
                 axisLock='y'
                 autoTransform={true}
+                dragConfig={DRAG_CONFIG}
                 matrix={dragMatrix}
                 onDragStart={onDragStart}
                 onDrag={handleDrag}

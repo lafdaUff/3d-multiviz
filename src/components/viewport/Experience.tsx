@@ -76,6 +76,16 @@ export function Experience({
   const hasRotated = useRef(false);
   const isViewChanged = useRef(false);
 
+  // Whether the controls should respond outside a focus animation: in 'mode3' only the master camera moves.
+  // Kept in a ref so an animation that ends after the master changed restores the current value
+  const controlsEnabled = isMaster || !syncedCameraRef;
+  const controlsEnabledRef = useRef(controlsEnabled);
+  controlsEnabledRef.current = controlsEnabled;
+
+  const restoreControls = useCallback(() => {
+    if (controlsRef.current) controlsRef.current.enabled = controlsEnabledRef.current;
+  }, []);
+
   const handleHover = useCallback((mesh: THREE.Object3D | null) => {
     setHoveredObject(mesh);
     onHoverChange?.(mesh !== null);
@@ -204,12 +214,7 @@ export function Experience({
       y: position.y + distance * 0.5,
       z: position.z + distance,
       onUpdate: () => controlsRef.current?.update(),
-      onComplete: () => {
-        // Re-enable controls after animation completes
-        if (controlsRef.current) {
-          controlsRef.current.enabled = true;
-        }
-      }
+      onComplete: restoreControls,
     });
   };
 
@@ -219,8 +224,9 @@ export function Experience({
     
     
     if (controlsRef.current) {
+      // Killing the focus animation skips its onComplete, so the controls are restored here
       gsap.killTweensOf([controlsRef.current.target, camera.position]);
-      // controlsRef.current.enabled = true;
+      restoreControls();
     }
   };
 
@@ -313,7 +319,7 @@ export function Experience({
 
     if (controlsRef.current) {
       gsap.killTweensOf([controlsRef.current.target, camera.position]);
-      controlsRef.current.enabled = true;
+      restoreControls();
     }
     fitCameraToObjects();
   };
@@ -334,7 +340,7 @@ export function Experience({
       <OrbitControls
         ref={controlsRef}
         enableDamping
-        enabled={isMaster || !syncedCameraRef}
+        enabled={controlsEnabled}
         enableRotate={!cameraLock}
         zoomToCursor={!syncedCameraRef}
         onStart={handleCameraStart}

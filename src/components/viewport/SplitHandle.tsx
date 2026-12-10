@@ -20,6 +20,13 @@ export default function SplitHandle({ position, onChange, containerRef }: SplitH
     const [isDragging, setDragging] = useState(false);
 
     function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
+        if (event.button !== 0) return;
+
+        // A leftover text selection would turn this press into a native drag,
+        // which cancels the pointer and leaves the handle stuck
+        event.preventDefault();
+        window.getSelection()?.removeAllRanges();
+
         event.currentTarget.setPointerCapture(event.pointerId);
         setDragging(true);
     }
@@ -62,6 +69,8 @@ export default function SplitHandle({ position, onChange, containerRef }: SplitH
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
+            onLostPointerCapture={() => setDragging(false)}
+            onDragStart={event => event.preventDefault()}
             onKeyDown={handleKeyDown}
         >
             <div className="split-handle-line" />
