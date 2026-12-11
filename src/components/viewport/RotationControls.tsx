@@ -13,7 +13,6 @@ interface RotationProps {
 
 interface RotationGestureProps extends RotationProps {
   onRotate?: () => void;
-  // Set to true while a drag actually moves, so a rotation is not read as a click
   movedRef?: React.RefObject<boolean>;
 }
 

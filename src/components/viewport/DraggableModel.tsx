@@ -5,7 +5,6 @@ import { useThree, type ThreeEvent } from '@react-three/fiber';
 import Model, { type MeasureOptions } from './Model';
 import type { ModelData } from './Experience';
 
-// Position each model was dragged to, keyed by model link
 export type DragOffsets = Record<string, [number, number, number]>;
 
 // DragControls starts a drag after 1px of movement, and a click that ends a drag is ignored, so the
@@ -66,9 +65,7 @@ export default function DraggableModel({
         ];
     }
 
-    // The camera controls, which DragControls only turns off once the drag passes DRAG_CONFIG's threshold
     const cameraControls = useThree(state => state.controls) as { enabled: boolean } | null;
-    // Whether the camera controls were on when the press began, so pointer up puts them back
     const controlsEnabledBeforePress = useRef<boolean | null>(null);
 
     function handlePressStart(event: ThreeEvent<PointerEvent>) {

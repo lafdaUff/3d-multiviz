@@ -27,12 +27,10 @@ export interface Facet {
 
 export interface ItemGroup {
   key: string;
-  /** null = grupo único, sem cabeçalho */
   label: string | null;
   items: ModelData[];
 }
 
-/** Minúsculas, sem acentos: "Ceará" e "ceara" passam a bater. */
 export function normalize(text: string): string {
   return text
     .toLowerCase()
@@ -46,7 +44,6 @@ function fieldOf(key: string): SchemaField | null {
   return entry ? Object.values(entry)[0] : null;
 }
 
-/** Rótulo do metadado: o "name" do schema quando existe, senão a própria chave. */
 export function fieldLabel(key: string): string {
   return fieldOf(key)?.name || key;
 }
@@ -55,7 +52,6 @@ export function fieldType(key: string): string {
   return fieldOf(key)?.type || 'string';
 }
 
-/** Tipo declarado no schema ou, na falta dele, o formato do próprio valor. */
 export function resolveType(key: string, value: unknown): string {
   const declared = fieldOf(key)?.type;
   if (declared) return declared;
@@ -77,7 +73,6 @@ function toStrings(value: unknown): string[] {
   return [String(value)];
 }
 
-/** Valores que servem como filtro/agrupamento (URLs ficam de fora: não agrupam nada). */
 export function facetValues(item: ModelData, key: string): string[] {
   const entry = (item.customdata ?? []).find(e => Object.keys(e)[0] === key);
   if (!entry) return [];
@@ -89,7 +84,6 @@ export function facetValues(item: ModelData, key: string): string[] {
 
 const searchCache = new WeakMap<ModelData, string>();
 
-/** Todo o texto pesquisável do modelo: título, slug, descrição, dimensões e metadados. */
 function searchText(item: ModelData): string {
   const cached = searchCache.get(item);
   if (cached) return cached;
@@ -102,7 +96,6 @@ function searchText(item: ModelData): string {
 
   for (const entry of item.customdata ?? []) {
     const key = Object.keys(entry)[0];
-    // a chave e o rótulo entram junto: buscar por "materiais" encontra o campo
     parts.push(key, fieldLabel(key), ...toStrings(Object.values(entry)[0]));
   }
 
@@ -111,7 +104,6 @@ function searchText(item: ModelData): string {
   return text;
 }
 
-/** Busca por termos: cada palavra precisa aparecer em algum campo do modelo. */
 export function searchItems(items: ModelData[], query: string): ModelData[] {
   const terms = normalize(query).split(/\s+/).filter(Boolean);
   if (terms.length === 0) return items;
@@ -121,7 +113,6 @@ export function searchItems(items: ModelData[], query: string): ModelData[] {
   });
 }
 
-/** OU dentro do mesmo metadado, E entre metadados diferentes. */
 export function filterItems(items: ModelData[], filters: Filters): ModelData[] {
   const active = Object.entries(filters).filter(([, values]) => values.length > 0);
   if (active.length === 0) return items;
@@ -200,7 +191,6 @@ export function buildFacets(items: ModelData[], filters: Filters = {}): Facet[] 
     .sort((a, b) => a.label.localeCompare(b.label, 'pt'));
 }
 
-/** Agrupa por um metadado; um modelo com vários valores aparece em cada grupo. */
 export function groupItems(items: ModelData[], key: string | null): ItemGroup[] {
   if (!key) return [{ key: 'all', label: null, items }];
 
@@ -224,7 +214,6 @@ export function groupItems(items: ModelData[], key: string | null): ItemGroup[] 
     .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'pt'))
     .map(([label, groupItems]) => ({ key: `${key}:${label}`, label, items: groupItems }));
 
-  // grupo dos que não têm o metadado vai para o fim, sem rótulo próprio
   if (semValor.length > 0) result.push({ key: `${key}:__sem__`, label: '', items: semValor });
 
   return result;

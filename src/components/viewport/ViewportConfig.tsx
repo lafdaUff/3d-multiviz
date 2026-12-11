@@ -10,7 +10,6 @@ import {
     type ViewportSettings,
 } from "./viewportSettings";
 
-// Each language is named in itself, so it can be found whatever language is active
 const LANGUAGES = [
     { code: 'pt', label: 'Português' },
     { code: 'en', label: 'English' },
@@ -35,7 +34,6 @@ interface ChoiceOption<T> {
     lang?: string;
 }
 
-// One choice among several, or with multiple, any number of them
 function Choices<T extends string | number>({ label, options, isSelected, onSelect }: {
     label: string;
     options: ChoiceOption<T>[];

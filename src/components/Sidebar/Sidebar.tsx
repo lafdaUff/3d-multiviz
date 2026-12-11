@@ -52,7 +52,6 @@ export default function Sidebar({ objectData, cleanMetadata }: { objectData: Mod
     setFilters({})
   }
 
-  // caminho inverso: de um metadado da ficha para os modelos que compartilham o valor
   function handleFilterFromMetadata(key: string, value: string) {
     setQuery("")
     setFilters({ [key]: [value] })

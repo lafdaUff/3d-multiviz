@@ -10,7 +10,6 @@ export const TYPE_ICONS: Record<string, string> = {
   link: 'fa-link', array: 'fa-list-ul', boolean: 'fa-toggle-on',
 };
 
-// Regra que o valor deste campo terá de cumprir na aba Modelos
 export const TYPE_HINTS: Record<string, string> = {
   string: 'Um único texto livre. Ex.: Resina pintada',
   number: 'Aceita apenas números. Ex.: 15000',

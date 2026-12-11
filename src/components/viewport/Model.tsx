@@ -7,11 +7,9 @@ import { DimensionLines } from './ScaleReferences';
 import { toMeters } from './scaleLayout';
 import type { DimensionSettings, LengthUnit } from './viewportSettings';
 
-// Which measure lines to draw around the model, and in which unit
 export interface MeasureOptions {
     show: DimensionSettings
     unit: LengthUnit
-    // The half of the model in sight in 'mode3'
     half?: 'left' | 'right'
 }
 
@@ -60,9 +58,8 @@ export default function Model({modelLink, positionMode, onHover, onClick, dimens
         const box = new THREE.Box3().setFromObject(clone)
         const height = box.max.y - box.min.y
 
-        // Wrap in a group with origin at the bottom of the mesh
         const group = new THREE.Group()
-        clone.position.y -= box.min.y  // shift clone so its bottom is at Y=0 in group space
+        clone.position.y -= box.min.y
         group.add(clone)
 
         group.updateMatrixWorld(true)
@@ -90,7 +87,7 @@ export default function Model({modelLink, positionMode, onHover, onClick, dimens
     const scaleFactor = useMemo(() => {
         if (!resolvedDimensions) return 1
 
-        const desiredHeight = resolvedDimensions.altura / 100 // cm to meters (1 unit = 1m)
+        const desiredHeight = resolvedDimensions.altura / 100
         if (modelHeight <= 0) return 1
 
         return desiredHeight / modelHeight
@@ -100,7 +97,6 @@ export default function Model({modelLink, positionMode, onHover, onClick, dimens
 
     const offsetY = positionMode === 'base' ? 0 : -(modelHeight / 2) * scaleFactor
 
-    // The model's box where it is drawn, for the measure lines beside it
     const measuredBox = useMemo(() => {
         const box = localBox.clone()
         box.min.multiplyScalar(scaleFactor)
@@ -108,7 +104,6 @@ export default function Model({modelLink, positionMode, onHover, onClick, dimens
         return box.translate(new THREE.Vector3(0, offsetY, 0))
     }, [localBox, scaleFactor, offsetY])
 
-    // The catalogue's measures, which the model's mesh only approximates
     const measuredValues = useMemo(() => {
         const size = measuredBox.getSize(new THREE.Vector3())
         return {

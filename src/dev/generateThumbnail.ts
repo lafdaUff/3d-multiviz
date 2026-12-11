@@ -89,7 +89,6 @@ export async function generateThumbnail(glbFile: File): Promise<{ blob: Blob; di
     }
   });
 
-  // Convert bounding box from model units (meters) to centimeters
   const dimensions: ModelDimensions = {
     altura: String(Math.round(size.y * 100 * 100) / 100),
     largura: String(Math.round(size.x * 100 * 100) / 100),

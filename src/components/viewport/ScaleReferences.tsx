@@ -9,7 +9,6 @@ import type { DimensionSettings, LengthUnit, ReferenceKind } from './viewportSet
 
 type Point = [number, number, number];
 
-// Scale references are only looked at: clicks and drags go through them to the scene
 const noRaycast = () => null;
 
 // A DOM label pinned to a point of the scene. z-index 0 keeps it under the viewport's buttons
@@ -24,7 +23,6 @@ function ScaleLabel({ position, children, plain = false }: { position: Point; ch
 
 interface RulerProps {
     layout: RulerLayout;
-    // Height of the floor it lies on
     y: number;
 }
 
@@ -79,7 +77,6 @@ export function Ruler({ layout, y }: RulerProps) {
     );
 }
 
-// Rounded rectangle standing on y = 0, centered on x
 function roundedRect(width: number, height: number, radius: number) {
     const shape = new THREE.Shape();
     const x0 = -width / 2, x1 = width / 2, y0 = 0, y1 = height;
@@ -95,7 +92,6 @@ function roundedRect(width: number, height: number, radius: number) {
     return shape;
 }
 
-// Outline of a 350 ml can, from the axis outward, bottom to top
 const CAN_PROFILE = [
     [0, 0], [0.026, 0], [0.0305, 0.0035], [0.0331, 0.012], [0.0331, 0.108],
     [0.0285, 0.1175], [0.027, 0.1205], [0.027, 0.122], [0, 0.122],
@@ -115,7 +111,6 @@ function Card() {
             <mesh geometry={body} raycast={noRaycast}>
                 <meshStandardMaterial color="#2b4a7e" roughness={0.5} />
             </mesh>
-            {/* The contact chip, where it sits on a real card */}
             <mesh geometry={chip} position={[-width / 2 + 0.0103 + 0.0115 / 2, height / 2 - 0.0045, depth / 2 + 0.00005]} raycast={noRaycast}>
                 <meshStandardMaterial color="#c9a94a" metalness={0.4} roughness={0.35} />
             </mesh>
@@ -127,7 +122,6 @@ function Coin() {
     const { width, depth } = REFERENCE_SIZES.coin;
     const radius = width / 2;
     return (
-        // On its edge, face to the camera: a gold ring around a silver core
         <group position={[0, radius, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <mesh raycast={noRaycast}>
                 <cylinderGeometry args={[radius, radius, depth, 48]} />
@@ -152,7 +146,6 @@ function Can() {
 
 const REFERENCE_MODELS: Record<ReferenceKind, () => React.ReactElement> = { card: Card, coin: Coin, can: Can };
 
-// A familiar object at its real size. It stands on y = 0, or is centered on it when the models are
 export function ReferenceObject({ kind, centered = false }: { kind: ReferenceKind; centered?: boolean }) {
     const Shape = REFERENCE_MODELS[kind];
     return (
@@ -173,19 +166,13 @@ export function ReferenceLabel({ kind, y, unit }: { kind: ReferenceKind; y: numb
 }
 
 interface DimensionLinesProps {
-    // The model's bounding box, in the space this is drawn in
     box: THREE.Box3;
     show: DimensionSettings;
-    // The lengths written on the lines, in meters
     values: { height: number; width: number; depth: number };
     unit: LengthUnit;
-    // The half of the model in sight in 'mode3', where the other side covers the rest
     half?: 'left' | 'right';
 }
 
-// Measure lines around a model, as on a technical drawing: height up its front right corner,
-// width along its front and depth along its right side, the last two on the floor. With only
-// one half in sight they go on that half's side, and the width is written in its middle
 export function DimensionLines({ box, show, values, unit, half }: DimensionLinesProps) {
     const formatLength = useFormatLength();
     const { min, max } = box;

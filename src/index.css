@@ -46,19 +46,19 @@ h1, h2, h3, h4, h5 {
   color: var(--text-color);
 }
 
-html {font-size: 100%;} /* 16px */
+html {font-size: 100%;}
 
-h1 {font-size: var(--step-5); /* 67.36px */}
+h1 {font-size: var(--step-5);}
 
-h2 {font-size: var(--step-4); /* 50.56px */}
+h2 {font-size: var(--step-4);}
 
-h3 {font-size: var(--step-3); /* 37.92px */}
+h3 {font-size: var(--step-3);}
 
-h4 {font-size: var(--step-2); /* 28.48px */}
+h4 {font-size: var(--step-2);}
 
-h5 {font-size: var(--step-1); /* 21.28px */}
+h5 {font-size: var(--step-1);}
 
-small {font-size: 0.750rem; /* 12px */}
+small {font-size: 0.750rem;}
 
 p{
   font-size: var(--step-0);
@@ -132,7 +132,6 @@ small{
   z-index: 1;
 }
 
-/* The cut stays clean until the handle is hovered, focused or dragged */
 .split-handle-line,
 .split-handle-grip{
   opacity: 0;
@@ -173,7 +172,6 @@ small{
 .viewport:active{
   cursor: grabbing;
 }
-/* Overrides the grab cursor while an object is under the pointer */
 .viewport.hovering-object:hover{
   cursor: pointer;
 }
@@ -217,8 +215,6 @@ small{
   color: var(--text-color);
 }
 
-/* ---------- opções avançadas ---------- */
-
 .viewport-config-toggle{
   background: none;
   border: none;
@@ -237,8 +233,6 @@ small{
   transform: rotate(90deg);
 }
 
-/* Placed against the right edge of the top bar's buttons, so it stays inside the viewport
-   whatever the width */
 .viewport-config-panel{
   position: absolute;
   top: calc(100% + 10px);
@@ -257,7 +251,6 @@ small{
   cursor: default;
   text-align: left;
   animation: fadeIn 0.15s ease-in;
-  /* Scrolls inside the viewport when every option is open on a short screen */
   max-height: calc(100svh - 130px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -281,7 +274,6 @@ small{
   text-transform: uppercase;
   color: rgba(255,255,255,0.6);
 }
-/* What a switch or heading above it controls */
 .viewport-config-options{
   display: flex;
   flex-direction: column;
@@ -412,7 +404,6 @@ small{
   white-space: nowrap;
   animation: fadeBounce 0.4s ease-in;
 }
-/* Text pinned to the scene by the scale references */
 .scale-label{
   display: block;
   padding: 2px 7px;
@@ -424,7 +415,6 @@ small{
   font-weight: 600;
   white-space: nowrap;
 }
-/* Numbers printed on the ruler itself */
 .scale-label.plain{
   padding: 0;
   background: none;
@@ -531,14 +521,6 @@ small{
   color: var(--bg-color);
   background-color: var(--text-color);
 }
-
-/* img{
-  position: absolute;
-  right: 23%;
-  bottom: 4%;
-  width: 80px;
-  z-index: 10;
-} */
 
 @keyframes fadeIn {
       from {
@@ -653,8 +635,8 @@ button:hover{
   flex: 1;
 }
 .lista ul {
-  -ms-overflow-style: none;  /* Internet Explorer 10+ */
-  scrollbar-width: none;  /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 .lista .gradient{
   position: absolute;
@@ -670,7 +652,7 @@ button:hover{
 } 
 
 ul::-webkit-scrollbar { 
-  display: none;  /* Safari and Chrome */
+  display: none;
 }
 
 
@@ -690,11 +672,7 @@ ul::-webkit-scrollbar {
   background-size: cover;
   background-position: center;
   border-radius: 15px;
-  /* height: 14vh; */
   aspect-ratio: 1/1;
-  /* display: flex;
-  flex-direction: column;
-  justify-content: flex-end; */
   flex: 1 0 auto;
   cursor: pointer;
 }
@@ -844,7 +822,6 @@ ul::-webkit-scrollbar {
   .viewport-config-panel{
     max-height: calc(75svh - 110px);
   }
-  /* The scene is drawn smaller here, so its labels take less of it */
   .scale-label{
     padding: 1px 5px;
     font-size: 9px;
@@ -865,8 +842,6 @@ ul::-webkit-scrollbar {
     background: linear-gradient(-90deg, var(--secondary-color) 0%, rgba(0,0,0,0) 100%);
   }
 }
-
-/* ---------- busca, filtros, agrupamento ---------- */
 
 .side-menu{
   position: relative;

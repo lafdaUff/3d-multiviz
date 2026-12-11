@@ -15,7 +15,6 @@ export default function MetadataItem({ metadataEntry, onFilter }: MetadataItemPr
   const label = fieldLabel(metaKey);
   const schemaType = resolveType(metaKey, metaValue);
 
-  // um valor clicável leva de volta à lista já filtrada por ele
   const value = (text: string, filterValue = text) => {
     if (!onFilter) return <small key={text}>{text}</small>;
     return (

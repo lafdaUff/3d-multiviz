@@ -1,4 +1,3 @@
-/* Sits right above the viewport's logo, aligned with its right edge, so it doesn't cover it */
 .dm-toggle {
   position: fixed;
   right: 40px;
@@ -29,15 +28,12 @@
   outline: 2px solid var(--text-color);
   outline-offset: 3px;
 }
-/* Open, it closes the panel from the corner where a close button is expected */
 .dm-toggle.open {
   top: 24px;
   right: 24px;
   bottom: auto;
 }
 
-/* On narrow screens the sidebar takes the bottom quarter, so the button rises above it to stay
-   over the logo, and shows only its icon */
 @media only screen and (max-width: 750px) {
   .dm-toggle:not(.open) {
     right: 20px;

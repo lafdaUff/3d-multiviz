@@ -30,12 +30,10 @@ export interface ModelData {
 interface ExperienceProps {
   onObjectSelect: (data: ModelData | null) => void;
   currentObjects?: ModelData[];
-  // Models the camera frames, when not only those shown: in 'mode3' both sides share one camera
   frameObjects?: ModelData[];
   cameraLock?: boolean;
   syncedCameraRef?: React.RefObject<OrbitControlsImpl | null> | null;
   isMaster?: boolean;
-  // The half of the view this scene shows in 'mode3', whose middle the other side covers
   splitSide?: 'left' | 'right';
   resetToken?: number;
   onViewChange?: (changed: boolean) => void;
@@ -43,7 +41,6 @@ interface ExperienceProps {
   selectedLink?: string | null;
   dragOffsets?: React.RefObject<DragOffsets>;
   settings?: ViewportSettings;
-  // The scale bar this scene keeps up to date, when it is the one whose camera the others follow
   scaleBar?: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -105,10 +102,8 @@ export function Experience({
     onHoverChange?.(mesh !== null);
   }, [onHoverChange]);
 
-  // Meshes of the model whose metadata is open, so its outline stays visible
   const [selectedMeshes, setSelectedMeshes] = useState<THREE.Object3D[]>([]);
 
-  // Each wrapper renders its own Model instance, so changing mode rebuilds the meshes
   const modelTreeKey = cameraLock ? 'rotation' : syncedCameraRef ? 'synced' : 'drag';
 
   useEffect(() => {
@@ -138,10 +133,8 @@ export function Experience({
     onViewChange?.(true);
   }, [onViewChange]);
 
-  // Cores para o fundo
   const bgColor = useRadialGradientBackground('#2b2b2b', '#1c1c1c');
 
-  // Compute proportional X positions based on each object's scaled size
   const objectPositions = useMemo(() => {
     const sizes = currentObjects.map(obj => {
       if (obj.dimensions?.largura) {
@@ -152,7 +145,7 @@ export function Experience({
         const h = parseFloat(obj.dimensions.altura) / 100;
         if (!isNaN(h) && h > 0) return h;
       }
-      return 1; // default for objects without dimensions
+      return 1;
     });
 
     const positions: number[] = [];
@@ -173,14 +166,11 @@ export function Experience({
 
   const { grid, scale } = settings;
 
-  // The framed models where they stand. In 'mode3' each side shows one of them, at the origin
   const frameItems = useMemo(() => frameObjects.map(object => {
     const index = currentObjects.indexOf(object);
     return rowItem(object, index >= 0 ? objectPositions[index] ?? 0 : 0);
   }), [frameObjects, currentObjects, objectPositions]);
 
-  // Everything standing in the row, the reference object included, which the camera frames
-  // and the ruler covers
   const { reference, sceneBounds } = useMemo(() => {
     const reference = scale.reference.visible && frameItems.length > 0
       ? referenceItem(rowBounds(frameItems), scale.reference.kind)
@@ -193,11 +183,8 @@ export function Experience({
     [scale.ruler, scale.unit, sceneBounds, frameItems.length]
   );
 
-  // Models stand on the floor, except with the camera locked, where each is centered on y = 0
   const floorY = cameraLock ? -(sceneBounds?.maxHeight ?? 0) / 2 : 0;
 
-  // In 'mode3' the other side covers each model's half nearest the middle, so the lines go on the
-  // outer one
   const measure = useMemo(
     () => scale.dimensions.visible ? { show: scale.dimensions, unit: scale.unit, half: splitSide } : null,
     [scale.dimensions, scale.unit, splitSide]
@@ -222,14 +209,11 @@ export function Experience({
     }
   });
 
-  // Função para focar na câmera
   const focusOnObject = (modelData: ModelData, position: THREE.Vector3) => {
     onObjectSelect(modelData);
 
-    // With the camera locked the framing is fixed, so only the metadata is shown
     if (!controlsRef.current || cameraLock) return;
 
-    // Focusing moves the camera, so the view can be reset afterwards
     markViewChanged();
 
     gsap.killTweensOf([controlsRef.current.target, camera.position]);
@@ -300,28 +284,21 @@ export function Experience({
     // In 'mode3' both models stand at the origin, where the sides meet, so the view stays centered
     // on it and widens to whatever stands beside them, as the reference object does
     const centerX = !sceneBounds || syncedCameraRef ? 0 : (sceneBounds.minX + sceneBounds.maxX) / 2;
-    // The width the view must show, centered where it is, to take in what spans from left to right
     const widthAround = (left: number, right: number) => 2 * Math.max(centerX - left, right - centerX);
 
     const perspCam = camera as THREE.PerspectiveCamera;
     const tanHalfFov = Math.tan(perspCam.fov * (Math.PI / 180) / 2);
     const aspect = perspCam.aspect || 1;
-    // Distance at which a width fills the view, but for some room on both sides
     const fitWidth = (width: number, padding: number) => (width * padding) / (2 * tanHalfFov * aspect);
 
-    // Distances that fit the tallest model vertically and the whole row horizontally (with padding),
-    // both to the middle of the models, whose front is half a depth closer to the camera
     const distForHeight = (effectiveHeight * 2.2) / (2 * tanHalfFov);
     const rowWidth = sceneBounds ? widthAround(sceneBounds.minX, sceneBounds.maxX) : 0;
     let distance = Math.max(distForHeight, fitWidth(rowWidth, 1.5)) + maxDepth / 2;
-    // The ruler lies nearer the camera than the models, and may reach past them to its last mark,
-    // so on narrow screens it can be what sets the distance
     if (ruler) {
       const rulerWidth = widthAround(ruler.start - RULER_MARGIN, ruler.start + ruler.length + RULER_MARGIN);
       distance = Math.max(distance, fitWidth(rulerWidth, 1.25) + ruler.z + RULER_DEPTH);
     }
 
-    // Models stand on the floor, except with the camera locked, where they are centered on it
     const targetY = cameraLock ? 0 : effectiveHeight / 2;
 
     camera.position.set(centerX, targetY + effectiveHeight * 0.5, distance);
@@ -355,8 +332,6 @@ export function Experience({
     resetView.current?.();
   }, [resetToken]);
 
-  // A newly added model reframes the camera around all of them, as the reset view button does.
-  // Mounting is already covered by the effect above, so the links start as the current ones.
   const framedLinks = useRef(new Set(frameObjects.map(object => object.link)));
   useEffect(() => {
     const links = new Set(frameObjects.map(object => object.link));
@@ -365,8 +340,6 @@ export function Experience({
     if (hasNewModel) resetView.current?.();
   }, [frameObjects]);
 
-  // Showing or changing the reference object or the ruler reframes the camera to fit them in,
-  // unless the view was moved by hand, which is left where it is
   const framingKey = `${reference ? scale.reference.kind : 'none'} ${ruler ? ruler.unit : 'none'}`;
   const framedKey = useRef(framingKey);
   useEffect(() => {
@@ -375,18 +348,15 @@ export function Experience({
     if (!isViewChanged.current) fitCameraToObjects();
   }, [framingKey, fitCameraToObjects]);
 
-  // In 'mode3' every side's camera follows the master's, so its scene alone sets the scale bar
   useScaleBar(!syncedCameraRef || isMaster ? scaleBar : undefined, controlsRef, scale.unit);
 
   return (
     <>
       <primitive object={bgColor} attach="background" />
       
-      {/* Luzes */}
       <ambientLight intensity={5} />
       <directionalLight position={[5, 10, 7.5]} intensity={2} />
 
-      {/* Controles*/}
       <OrbitControls
         ref={controlsRef}
         enableDamping
@@ -399,7 +369,6 @@ export function Experience({
 
       />
 
-      {/* Background para capturar cliques */}
       <mesh onClick={handleBackgroundClick} visible={false}>
         <planeGeometry args={[1000, 1000]} />
         <meshBasicMaterial transparent opacity={0} />
@@ -415,10 +384,8 @@ export function Experience({
 
       {cameraLock && <RotationGesture target={rotationTarget} onRotate={markViewChanged} movedRef={hasRotated} />}
 
-      {/* Lies in front of the row where it was laid out, so a model can be dragged onto it */}
       {ruler && <Ruler layout={ruler} y={floorY} />}
 
-      {/* Turns along with the models when the camera is locked, as it is part of the comparison */}
       {reference && (
         <group position={[reference.x, cameraLock ? 0 : floorY, 0]}>
           {cameraLock ? (
@@ -433,7 +400,6 @@ export function Experience({
       )}
 
 
-      {/* Renderiza todos os modelos do arquivo de dados */}
       {currentObjects.map((modelInfo, index) => (
         <group key={modelInfo.link} position={[objectPositions[index] ?? 0, 0, 0]} >
           {/* Each model waits for its own file. Without this boundary a loading model suspends the
@@ -481,7 +447,6 @@ export function Experience({
         </group>
       ))}
       
-      {/* Efeitos de Pós-processamento */}
       <EffectComposer autoClear={false}>
         <Outline
           selection={outlinedObjects}

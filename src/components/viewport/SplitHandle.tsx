@@ -1,7 +1,6 @@
 import { useState } from "react";
 
 interface SplitHandleProps {
-    // Horizontal position of the cut, in percent of the viewport width
     position: number;
     onChange: (position: number) => void;
     containerRef: React.RefObject<HTMLDivElement | null>;

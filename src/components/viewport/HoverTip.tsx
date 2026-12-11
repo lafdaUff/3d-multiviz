@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 interface HoverTipProps {
-    // Last known pointer position, used to place the tip before the pointer moves again
     initialPosition: React.RefObject<{ x: number; y: number }>;
 }
 
@@ -32,7 +31,6 @@ export default function HoverTip({ initialPosition }: HoverTipProps) {
         function handlePointerMove(event: PointerEvent) {
             const el = tipRef.current;
             if (!el) return;
-            // Hide while orbiting or dragging
             if (event.buttons !== 0) {
                 el.style.visibility = 'hidden';
                 return;

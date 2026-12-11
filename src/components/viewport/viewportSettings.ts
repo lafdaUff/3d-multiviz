@@ -3,7 +3,6 @@ export type ReferenceKind = 'card' | 'coin' | 'can';
 
 export interface GridSettings {
     visible: boolean;
-    // Side of each cell, in meters, the unit the models are scaled to
     size: number;
 }
 
@@ -15,7 +14,6 @@ export interface DimensionSettings {
 }
 
 export interface ScaleSettings {
-    // Shared by every reference that shows a length, so they never disagree
     unit: LengthUnit;
     ruler: boolean;
     dimensions: DimensionSettings;

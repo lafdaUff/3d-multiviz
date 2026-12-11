@@ -9,7 +9,7 @@ export interface TooltipProps {
         desc?: string
         img?: string
     }
-    timeout?: number // Optional timeout in milliseconds
+    timeout?: number
 }
 
 export default function Tooltip({location = {x: 1, y: 2}, content, timeout = 3000} : TooltipProps ){
@@ -27,7 +27,6 @@ export default function Tooltip({location = {x: 1, y: 2}, content, timeout = 300
         el.style.top = `${location.y}px`
         el.style.visibility = 'hidden'
 
-        // Force layout to get the natural dimensions
         const width = el.offsetWidth
         const overflows = location.x + width > window.innerWidth
 
@@ -42,7 +41,6 @@ export default function Tooltip({location = {x: 1, y: 2}, content, timeout = 300
     }, [location, content])
 
     useEffect(() => {
-        // Check if device is mobile
         const isMobile = window.innerWidth <= 768 || 'ontouchstart' in window
 
         setIsVisible(true)

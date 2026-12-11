@@ -27,7 +27,6 @@ export default function Viewport({ onObjectSelect, selectedLink = null }: Viewpo
     const [isCameraLocked, setCameraLocked] = useState(false);
     const [masterCamera, setMasterCamera] = useState<number | null>(null);
 
-    // Add ref for camera controls synchronization
     const cameraControlsRef = useRef(null);
 
     function ToggleInfoScreen() {
@@ -46,7 +45,6 @@ export default function Viewport({ onObjectSelect, selectedLink = null }: Viewpo
 
     const [isViewChanged, setViewChanged] = useState(false);
 
-    // Kept here so the advanced options survive a mode change
     const [settings, setSettings] = useState<ViewportSettings>(DEFAULT_SETTINGS);
     const scaleBarRef = useRef<HTMLDivElement>(null);
     const scaleBar = settings.scale.bar ? scaleBarRef : undefined;
@@ -54,7 +52,6 @@ export default function Viewport({ onObjectSelect, selectedLink = null }: Viewpo
     const [isObjectHovered, setObjectHovered] = useState(false);
     const pointerPosition = useRef({ x: 0, y: 0 });
 
-    // Kept outside the canvas so dragged positions survive a mode change
     const dragOffsets = useRef<DragOffsets>({});
 
     useEffect(() => {
@@ -64,13 +61,10 @@ export default function Viewport({ onObjectSelect, selectedLink = null }: Viewpo
         }
     }, [currentObjects]);
 
-    // Position of the cut in 'mode3', in percent of the viewport width
     const [splitPosition, setSplitPosition] = useState(50);
     const viewportRef = useRef<HTMLDivElement>(null);
 
-    // 'mode3' has room for two sides only, so it shows the two most recently selected objects
     const splitObjects = useMemo(() => currentObjects.slice(-2), [currentObjects]);
-    // Keeps exactly one camera driving the others, even after the sides change
     const masterIndex = masterCamera !== null && masterCamera < splitObjects.length ? masterCamera : 0;
 
     const handleViewportPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {

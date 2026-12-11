@@ -124,7 +124,6 @@ function ModelCard({ item, onEdit, onDelete }: {
 function ArrayValueInput({ value, invalid, onChange }: {
   value: string[]; invalid: boolean; onChange: (v: string[]) => void;
 }) {
-  // cada valor vira uma tag; o input só guarda o item que está sendo digitado
   const [draft, setDraft] = useState('');
 
   const commit = (text: string) => {
@@ -163,7 +162,6 @@ function ArrayValueInput({ value, invalid, onChange }: {
       <input
         className="dm-array-input-field"
         value={draft}
-        // colar "a, b, c" já entra como vários itens
         onChange={e => (e.target.value.includes(',') ? commit(e.target.value) : setDraft(e.target.value))}
         onKeyDown={handleKeyDown}
         onBlur={() => commit(draft)}
