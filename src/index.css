@@ -257,11 +257,32 @@ small{
   cursor: default;
   text-align: left;
   animation: fadeIn 0.15s ease-in;
+  /* Scrolls inside the viewport when every option is open on a short screen */
+  max-height: calc(100svh - 130px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .viewport-config-title{
   font-weight: 600;
 }
 .viewport-config-section{
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.viewport-config-section + .viewport-config-section{
+  padding-top: 14px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.viewport-config-heading{
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.6);
+}
+/* What a switch or heading above it controls */
+.viewport-config-options{
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -363,7 +384,7 @@ small{
   align-content: center;
   align-items: flex-start;
 }
-.viewportBottom div{
+.viewportBottom > div{
   width: 80%;
 }
 .viewportBottom img{
@@ -390,6 +411,41 @@ small{
   font-size: var(--step--1);
   white-space: nowrap;
   animation: fadeBounce 0.4s ease-in;
+}
+/* Text pinned to the scene by the scale references */
+.scale-label{
+  display: block;
+  padding: 2px 7px;
+  border-radius: 20px;
+  background-color: rgba(12, 12, 12, 0.85);
+  color: var(--text-color);
+  font-family: 'Poppins', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Numbers printed on the ruler itself */
+.scale-label.plain{
+  padding: 0;
+  background: none;
+  font-size: 10px;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+}
+.scale-bar{
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  font-size: var(--step--1);
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+}
+.scale-bar-line{
+  display: block;
+  height: 6px;
+  border: 2px solid var(--text-color);
+  border-top: none;
 }
 .loading-indicator{
   position: absolute;
@@ -784,6 +840,18 @@ ul::-webkit-scrollbar {
   }
   .viewportTitle{
     display: none;
+  }
+  .viewport-config-panel{
+    max-height: calc(75svh - 110px);
+  }
+  /* The scene is drawn smaller here, so its labels take less of it */
+  .scale-label{
+    padding: 1px 5px;
+    font-size: 9px;
+  }
+  .scale-label.plain{
+    padding: 0;
+    font-size: 8px;
   }
   .lista{
     overflow-x: clip;

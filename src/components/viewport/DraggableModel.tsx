@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { DragControls } from '@react-three/drei';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
-import Model from './Model';
+import Model, { type MeasureOptions } from './Model';
 import type { ModelData } from './Experience';
 
 // Position each model was dragged to, keyed by model link
@@ -20,6 +20,7 @@ interface DraggableModelProps {
     onDragStart: () => void;
     onDragEnd: () => void;
     resetToken?: number;
+    measure?: MeasureOptions | null;
 }
 
 export default function DraggableModel({
@@ -29,7 +30,8 @@ export default function DraggableModel({
     onClick,
     onDragStart,
     onDragEnd,
-    resetToken = 0
+    resetToken = 0,
+    measure = null
 }: DraggableModelProps) {
 
     // Offset this instance was mounted with. DragControls restarts from identity on every
@@ -115,6 +117,7 @@ export default function DraggableModel({
                     onHover={onHover}
                     onClick={onClick}
                     dimensions={modelInfo.dimensions}
+                    measure={measure}
                 />
             </DragControls>
         </group>

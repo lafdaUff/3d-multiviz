@@ -3,6 +3,17 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
+import { DimensionLines } from './ScaleReferences';
+import { toMeters } from './scaleLayout';
+import type { DimensionSettings, LengthUnit } from './viewportSettings';
+
+// Which measure lines to draw around the model, and in which unit
+export interface MeasureOptions {
+    show: DimensionSettings
+    unit: LengthUnit
+    // The half of the model in sight in 'mode3'
+    half?: 'left' | 'right'
+}
 
 
 interface ModelProps{
@@ -15,13 +26,14 @@ interface ModelProps{
         largura?: string
         profundidade?: string
     }
+    measure?: MeasureOptions | null
 }
 
 
-export default function Model({modelLink, positionMode, onHover, onClick, dimensions} : ModelProps){
+export default function Model({modelLink, positionMode, onHover, onClick, dimensions, measure = null} : ModelProps){
     const { scene } = useGLTF(`/modelos/${modelLink}.glb`)
 
-    const { clonedScene, modelHeight } = useMemo(() => {
+    const { clonedScene, modelHeight, localBox } = useMemo(() => {
         const clone = scene.clone()
 
         clone.updateMatrixWorld(true)
@@ -53,7 +65,10 @@ export default function Model({modelLink, positionMode, onHover, onClick, dimens
         clone.position.y -= box.min.y  // shift clone so its bottom is at Y=0 in group space
         group.add(clone)
 
-        return { clonedScene: group, modelHeight: height }
+        group.updateMatrixWorld(true)
+        const localBox = new THREE.Box3().setFromObject(group)
+
+        return { clonedScene: group, modelHeight: height, localBox }
     }, [scene, modelLink])
 
     const resolvedDimensions = useMemo(() => {
@@ -83,6 +98,26 @@ export default function Model({modelLink, positionMode, onHover, onClick, dimens
 
 
 
+    const offsetY = positionMode === 'base' ? 0 : -(modelHeight / 2) * scaleFactor
+
+    // The model's box where it is drawn, for the measure lines beside it
+    const measuredBox = useMemo(() => {
+        const box = localBox.clone()
+        box.min.multiplyScalar(scaleFactor)
+        box.max.multiplyScalar(scaleFactor)
+        return box.translate(new THREE.Vector3(0, offsetY, 0))
+    }, [localBox, scaleFactor, offsetY])
+
+    // The catalogue's measures, which the model's mesh only approximates
+    const measuredValues = useMemo(() => {
+        const size = measuredBox.getSize(new THREE.Vector3())
+        return {
+            height: toMeters(dimensions?.altura) || size.y,
+            width: toMeters(dimensions?.largura) || size.x,
+            depth: toMeters(dimensions?.profundidade) || size.z,
+        }
+    }, [measuredBox, dimensions])
+
     function handleClick(event: ThreeEvent<MouseEvent>) {
         event.stopPropagation()
         const box = new THREE.Box3().setFromObject(clonedScene)
@@ -100,14 +135,17 @@ export default function Model({modelLink, positionMode, onHover, onClick, dimens
     }
 
      return (
-        <primitive
-            object={clonedScene}
-            scale={[scaleFactor, scaleFactor, scaleFactor]}
-            position={positionMode === 'base' ? [0, 0, 0] : [0, -(modelHeight / 2) * scaleFactor, 0]}
-            onClick={handleClick}
-            onPointerOver={handlePointerOver}
-            onPointerOut={handlePointerOut}
-        />
+        <>
+            <primitive
+                object={clonedScene}
+                scale={[scaleFactor, scaleFactor, scaleFactor]}
+                position={[0, offsetY, 0]}
+                onClick={handleClick}
+                onPointerOver={handlePointerOver}
+                onPointerOut={handlePointerOut}
+            />
+            {measure && <DimensionLines box={measuredBox} show={measure.show} values={measuredValues} unit={measure.unit} half={measure.half} />}
+        </>
     )
 
 }

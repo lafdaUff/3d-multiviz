@@ -8,7 +8,10 @@ import gsap from 'gsap';
 import Model from './Model';
 import DraggableModel, { type DragOffsets } from './DraggableModel';
 import { RotationGesture, RotationGroup } from './RotationControls';
-import { DEFAULT_GRID, type GridSettings } from './gridSettings';
+import { ReferenceLabel, ReferenceObject, Ruler } from './ScaleReferences';
+import { RULER_DEPTH, RULER_MARGIN, referenceItem, rowBounds, rowItem, rulerLayout } from './scaleLayout';
+import { useScaleBar } from './useScaleBar';
+import { DEFAULT_SETTINGS, type ViewportSettings } from './viewportSettings';
 import data from '../../data/database.json' with { type: 'json' }; 
 
 export interface ModelData {
@@ -32,18 +35,16 @@ interface ExperienceProps {
   cameraLock?: boolean;
   syncedCameraRef?: React.RefObject<OrbitControlsImpl | null> | null;
   isMaster?: boolean;
+  // The half of the view this scene shows in 'mode3', whose middle the other side covers
+  splitSide?: 'left' | 'right';
   resetToken?: number;
   onViewChange?: (changed: boolean) => void;
   onHoverChange?: (hovered: boolean) => void;
   selectedLink?: string | null;
   dragOffsets?: React.RefObject<DragOffsets>;
-  grid?: GridSettings;
-}
-
-// Catalogue dimensions are strings in centimeters: 0 when missing or invalid
-function toMeters(cm?: string) {
-  const value = parseFloat(cm ?? '');
-  return value > 0 ? value / 100 : 0;
+  settings?: ViewportSettings;
+  // The scale bar this scene keeps up to date, when it is the one whose camera the others follow
+  scaleBar?: React.RefObject<HTMLDivElement | null>;
 }
 
 function useRadialGradientBackground(color1: string, color2: string) {
@@ -72,12 +73,14 @@ export function Experience({
   cameraLock = false,
   syncedCameraRef,
   isMaster = false,
+  splitSide,
   resetToken = 0,
   onViewChange,
   onHoverChange,
   selectedLink = null,
   dragOffsets,
-  grid = DEFAULT_GRID
+  settings = DEFAULT_SETTINGS,
+  scaleBar
 }: ExperienceProps) {
   const { camera, scene } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -167,6 +170,38 @@ export function Experience({
 
     return positions;
   }, [currentObjects]);
+
+  const { grid, scale } = settings;
+
+  // The framed models where they stand. In 'mode3' each side shows one of them, at the origin
+  const frameItems = useMemo(() => frameObjects.map(object => {
+    const index = currentObjects.indexOf(object);
+    return rowItem(object, index >= 0 ? objectPositions[index] ?? 0 : 0);
+  }), [frameObjects, currentObjects, objectPositions]);
+
+  // Everything standing in the row, the reference object included, which the camera frames
+  // and the ruler covers
+  const { reference, sceneBounds } = useMemo(() => {
+    const reference = scale.reference.visible && frameItems.length > 0
+      ? referenceItem(rowBounds(frameItems), scale.reference.kind)
+      : null;
+    return { reference, sceneBounds: rowBounds(reference ? [...frameItems, reference] : frameItems) };
+  }, [frameItems, scale.reference.visible, scale.reference.kind]);
+
+  const ruler = useMemo(
+    () => scale.ruler && sceneBounds && frameItems.length > 0 ? rulerLayout(sceneBounds, scale.unit) : null,
+    [scale.ruler, scale.unit, sceneBounds, frameItems.length]
+  );
+
+  // Models stand on the floor, except with the camera locked, where each is centered on y = 0
+  const floorY = cameraLock ? -(sceneBounds?.maxHeight ?? 0) / 2 : 0;
+
+  // In 'mode3' the other side covers each model's half nearest the middle, so the lines go on the
+  // outer one
+  const measure = useMemo(
+    () => scale.dimensions.visible ? { show: scale.dimensions, unit: scale.unit, half: splitSide } : null,
+    [scale.dimensions, scale.unit, splitSide]
+  );
 
   if (syncedCameraRef && controlsRef.current) {
       if (isMaster) {
@@ -260,40 +295,39 @@ export function Experience({
   const fitCameraToObjects = useCallback(() => {
     if (!controlsRef.current) return;
 
-    // Largest extent of the framed models along each axis
-    let maxHeight = 0, maxWidth = 0, maxDepth = 0;
-    for (const obj of frameObjects) {
-      const height = toMeters(obj.dimensions?.altura);
-      maxHeight = Math.max(maxHeight, height);
-      maxWidth = Math.max(maxWidth, toMeters(obj.dimensions?.largura) || height);
-      maxDepth = Math.max(maxDepth, toMeters(obj.dimensions?.profundidade) || height);
-    }
-    const effectiveHeight = maxHeight > 0 ? maxHeight : 1;
+    const effectiveHeight = sceneBounds && sceneBounds.maxHeight > 0 ? sceneBounds.maxHeight : 1;
+    const maxDepth = sceneBounds?.maxDepth ?? 0;
+    // In 'mode3' both models stand at the origin, where the sides meet, so the view stays centered
+    // on it and widens to whatever stands beside them, as the reference object does
+    const centerX = !sceneBounds || syncedCameraRef ? 0 : (sceneBounds.minX + sceneBounds.maxX) / 2;
+    // The width the view must show, centered where it is, to take in what spans from left to right
+    const widthAround = (left: number, right: number) => 2 * Math.max(centerX - left, right - centerX);
 
     const perspCam = camera as THREE.PerspectiveCamera;
     const tanHalfFov = Math.tan(perspCam.fov * (Math.PI / 180) / 2);
     const aspect = perspCam.aspect || 1;
+    // Distance at which a width fills the view, but for some room on both sides
+    const fitWidth = (width: number, padding: number) => (width * padding) / (2 * tanHalfFov * aspect);
 
-    const totalWidth = objectPositions.length > 1
-      ? objectPositions[objectPositions.length - 1] - objectPositions[0]
-      : 0;
-
-    // Distances that fit the tallest model vertically and the row of models horizontally (with padding)
+    // Distances that fit the tallest model vertically and the whole row horizontally (with padding),
+    // both to the middle of the models, whose front is half a depth closer to the camera
     const distForHeight = (effectiveHeight * 2.2) / (2 * tanHalfFov);
-    const distForWidth = (Math.max(totalWidth, maxWidth) * 2.2) / (2 * tanHalfFov * aspect);
-    // Both reach the middle of the models, whose front is half a depth closer to the camera
-    const distance = Math.max(distForHeight, distForWidth) + maxDepth / 2;
+    const rowWidth = sceneBounds ? widthAround(sceneBounds.minX, sceneBounds.maxX) : 0;
+    let distance = Math.max(distForHeight, fitWidth(rowWidth, 1.5)) + maxDepth / 2;
+    // The ruler lies nearer the camera than the models, and may reach past them to its last mark,
+    // so on narrow screens it can be what sets the distance
+    if (ruler) {
+      const rulerWidth = widthAround(ruler.start - RULER_MARGIN, ruler.start + ruler.length + RULER_MARGIN);
+      distance = Math.max(distance, fitWidth(rulerWidth, 1.25) + ruler.z + RULER_DEPTH);
+    }
 
     // Models stand on the floor, except with the camera locked, where they are centered on it
     const targetY = cameraLock ? 0 : effectiveHeight / 2;
-    const centerX = objectPositions.length > 0
-      ? (objectPositions[0] + objectPositions[objectPositions.length - 1]) / 2
-      : 0;
 
     camera.position.set(centerX, targetY + effectiveHeight * 0.5, distance);
     controlsRef.current.target.set(centerX, targetY, 0);
     controlsRef.current.update();
-  }, [camera, cameraLock, frameObjects, objectPositions]);
+  }, [camera, cameraLock, sceneBounds, syncedCameraRef, ruler]);
 
   useEffect(() => {
     if (!cameraLock) return;
@@ -330,6 +364,19 @@ export function Experience({
     framedLinks.current = links;
     if (hasNewModel) resetView.current?.();
   }, [frameObjects]);
+
+  // Showing or changing the reference object or the ruler reframes the camera to fit them in,
+  // unless the view was moved by hand, which is left where it is
+  const framingKey = `${reference ? scale.reference.kind : 'none'} ${ruler ? ruler.unit : 'none'}`;
+  const framedKey = useRef(framingKey);
+  useEffect(() => {
+    if (framedKey.current === framingKey) return;
+    framedKey.current = framingKey;
+    if (!isViewChanged.current) fitCameraToObjects();
+  }, [framingKey, fitCameraToObjects]);
+
+  // In 'mode3' every side's camera follows the master's, so its scene alone sets the scale bar
+  useScaleBar(!syncedCameraRef || isMaster ? scaleBar : undefined, controlsRef, scale.unit);
 
   return (
     <>
@@ -368,6 +415,23 @@ export function Experience({
 
       {cameraLock && <RotationGesture target={rotationTarget} onRotate={markViewChanged} movedRef={hasRotated} />}
 
+      {/* Lies in front of the row where it was laid out, so a model can be dragged onto it */}
+      {ruler && <Ruler layout={ruler} y={floorY} />}
+
+      {/* Turns along with the models when the camera is locked, as it is part of the comparison */}
+      {reference && (
+        <group position={[reference.x, cameraLock ? 0 : floorY, 0]}>
+          {cameraLock ? (
+            <RotationGroup target={rotationTarget}>
+              <ReferenceObject kind={scale.reference.kind} centered />
+            </RotationGroup>
+          ) : (
+            <ReferenceObject kind={scale.reference.kind} />
+          )}
+          <ReferenceLabel kind={scale.reference.kind} y={cameraLock ? reference.height / 2 : reference.height} unit={scale.unit} />
+        </group>
+      )}
+
 
       {/* Renderiza todos os modelos do arquivo de dados */}
       {currentObjects.map((modelInfo, index) => (
@@ -384,6 +448,7 @@ export function Experience({
                 onHover={handleHover}
                 onClick={handleModelClick}
                 dimensions={modelInfo.dimensions}
+                measure={measure}
               />
             </RotationGroup>
           ) : syncedCameraRef ? (
@@ -393,6 +458,7 @@ export function Experience({
               onHover={handleHover}
               onClick={handleModelClick}
               dimensions={modelInfo.dimensions}
+              measure={measure}
             />
           ) : 
           (
@@ -400,6 +466,7 @@ export function Experience({
               modelInfo={modelInfo}
               offsets={dragOffsets}
               resetToken={resetToken}
+              measure={measure}
               onHover={handleHover}
               onClick={handleModelClick}
               onDragStart={() => {

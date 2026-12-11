@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import ModeSelector from "./ModeSelector";
 import ViewportConfig from "./ViewportConfig";
-import { type GridSettings } from "./gridSettings";
+import { type ViewportSettings } from "./viewportSettings";
 import ModeContext from "../../ModeContext";
 import { useTranslation } from "react-i18next";
 import { useDataFile } from "../../dev/useDataManager";
@@ -15,11 +15,11 @@ interface TopBarProps {
   toggleInfoScreen?: () => void;
   toggleLock: () => void;
   isCameraLocked?: boolean;
-  grid: GridSettings;
-  onGridChange: (grid: GridSettings) => void;
+  settings: ViewportSettings;
+  onSettingsChange: (settings: ViewportSettings) => void;
 }
 
-export default function TopBar({toggleInfoScreen, toggleLock, isCameraLocked, grid, onGridChange} : TopBarProps) {
+export default function TopBar({toggleInfoScreen, toggleLock, isCameraLocked, settings, onSettingsChange} : TopBarProps) {
 
   function handleFullscreen() {
     const viewport = document.getElementById('viewport');
@@ -42,7 +42,7 @@ export default function TopBar({toggleInfoScreen, toggleLock, isCameraLocked, gr
             <p id="objectDesc">{config?.autoria || t("collection.desc")}</p>
       </div>
       <div className="viewportInteraction flex">
-        {currentMode === 'mode1' && <ViewportConfig grid={grid} onGridChange={onGridChange} />}
+        {currentMode === 'mode1' && <ViewportConfig settings={settings} onChange={onSettingsChange} />}
         <ModeSelector />
         <p id="help-mode-btn" className="viewportBtn" onClick={toggleInfoScreen}>
             <i className="fa-solid fa-circle-question"></i>

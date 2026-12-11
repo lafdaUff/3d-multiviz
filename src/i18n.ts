@@ -46,8 +46,26 @@ i18n
             "title": "Advanced options",
             "showGrid": "Show grid",
             "gridSize": "Grid size",
-            "language": "Language"
+            "language": "Language",
+            "scale": {
+              "title": "Scale references",
+              "unit": "Unit",
+              "ruler": "Ruler",
+              "dimensions": "Dimension lines",
+              "height": "Height",
+              "width": "Width",
+              "depth": "Depth",
+              "reference": "Reference object",
+              "card": "Card",
+              "coin": "Coin",
+              "can": "Can",
+              "bar": "Scale bar"
+            }
           },
+          "scale": {
+            "reference": {"card": "Credit card", "coin": "R$ 1 coin", "can": "350 ml can"}
+          },
+          "units": {"cm": "cm", "in": "in", "m": "m"},
           "dataManager": {
             "open": "Data Manager",
             "close": "Close",
@@ -97,8 +115,26 @@ i18n
               "title": "Opções avançadas",
               "showGrid": "Mostrar grid",
               "gridSize": "Tamanho do grid",
-              "language": "Idioma"
+              "language": "Idioma",
+              "scale": {
+                "title": "Referências de escala",
+                "unit": "Unidade",
+                "ruler": "Régua",
+                "dimensions": "Cotas",
+                "height": "Altura",
+                "width": "Largura",
+                "depth": "Profundidade",
+                "reference": "Objeto de referência",
+                "card": "Cartão",
+                "coin": "Moeda",
+                "can": "Lata",
+                "bar": "Barra de escala"
+              }
             },
+            "scale": {
+              "reference": {"card": "Cartão de crédito", "coin": "Moeda de R$ 1", "can": "Lata de 350 ml"}
+            },
+            "units": {"cm": "cm", "in": "pol", "m": "m"},
             "dataManager": {
               "open": "Gerenciador de dados",
               "close": "Fechar",
