@@ -5,8 +5,10 @@ import InfoScreen from './InfoScreen'
 import ResetViewButton from './ResetViewButton'
 import HoverTip from './HoverTip'
 import SplitHandle from './SplitHandle'
+import LoadingIndicator from './LoadingIndicator'
 import { Experience, type ModelData } from './Experience'
 import { type DragOffsets } from './DraggableModel'
+import { DEFAULT_GRID, type GridSettings } from './gridSettings'
 import { useContext, useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import ObjectsContext from '../../ObjectsContext'
 import ModeContext from '../../ModeContext'
@@ -42,6 +44,9 @@ export default function Viewport({ onObjectSelect, selectedLink = null }: Viewpo
     const resetView = useCallback(() => setResetToken(token => token + 1), []);
 
     const [isViewChanged, setViewChanged] = useState(false);
+
+    // Kept here so the grid options survive a mode change
+    const [grid, setGrid] = useState<GridSettings>(DEFAULT_GRID);
 
     const [isObjectHovered, setObjectHovered] = useState(false);
     const pointerPosition = useRef({ x: 0, y: 0 });
@@ -89,6 +94,7 @@ return (
                         <Experience
                             onObjectSelect={onObjectSelect} 
                             currentObjects={[object]}
+                            frameObjects={splitObjects}
                             cameraLock={isCameraLocked} 
                             syncedCameraRef={cameraControlsRef}
                             isMaster={index === masterIndex}
@@ -98,7 +104,7 @@ return (
                     </Canvas>
                 )) :
                 <Canvas camera={{ near: 0.01 }} className='canvas-container' style={{height: '100%', width: '100%'}}>
-                    <Experience onObjectSelect={onObjectSelect} currentObjects={currentObjects} cameraLock={selectedMode === 'mode2'} resetToken={resetToken} onViewChange={setViewChanged} onHoverChange={setObjectHovered} selectedLink={selectedLink} dragOffsets={dragOffsets} />
+                    <Experience onObjectSelect={onObjectSelect} currentObjects={currentObjects} cameraLock={selectedMode === 'mode2'} resetToken={resetToken} onViewChange={setViewChanged} onHoverChange={setObjectHovered} selectedLink={selectedLink} dragOffsets={dragOffsets} grid={grid} />
                 </Canvas>
             }
             {selectedMode === 'mode3' && splitObjects.length > 0 && (
@@ -106,9 +112,10 @@ return (
             )}
             <ModeContext.Provider value={{ currentMode: selectedMode, setCurrentMode: setSelectedMode }}>
                 <div className='viewportContent flex'>
-                    <TopBar toggleInfoScreen={ToggleInfoScreen} toggleLock={toggleLock} isCameraLocked={isCameraLocked}/>
+                    <TopBar toggleInfoScreen={ToggleInfoScreen} toggleLock={toggleLock} isCameraLocked={isCameraLocked} grid={grid} onGridChange={setGrid}/>
                     <BottomBar />
                     {selectedMode !== 'mode3' && isViewChanged && <ResetViewButton onClick={resetView} />}
+                    <LoadingIndicator />
                     {isObjectHovered && !isInfoScreenVisible && <HoverTip initialPosition={pointerPosition} />}
                     {isInfoScreenVisible && <InfoScreen toggleInfoScreen={ToggleInfoScreen} />}
             </div>

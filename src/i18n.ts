@@ -41,7 +41,18 @@ i18n
             "step3": {"label": "Select", "description": "Left click / single tap (touch) to view metadata"},
             "step4": {"label": "Position", "description": "Click on the object and drag to reposition it"}
           },
-          "viewport": {"resetView": "Reset view", "hoverTip": "View metadata"},
+          "viewport": {"resetView": "Reset view", "hoverTip": "View metadata", "loading": "Loading model…"},
+          "advanced": {
+            "title": "Advanced options",
+            "showGrid": "Show grid",
+            "gridSize": "Grid size",
+            "language": "Language"
+          },
+          "dataManager": {
+            "open": "Data Manager",
+            "close": "Close",
+            "hint": "Edit the collection, its fields and models (development only)"
+          },
           "search": {
             "placeholder": "Search",
             "clear": "Clear search",
@@ -81,7 +92,18 @@ i18n
             "step3": {"label": "Selecionar", "description": "clique esquerdo / toque único (touch) para visualizar metadados"},
             "step4": {"label": "Posicionar", "description": "Clique no objeto e arraste para reposicioná-lo"}
           },
-            "viewport": {"resetView": "Redefinir visão", "hoverTip": "Visualizar metadados"},
+            "viewport": {"resetView": "Redefinir visão", "hoverTip": "Visualizar metadados", "loading": "Carregando modelo…"},
+            "advanced": {
+              "title": "Opções avançadas",
+              "showGrid": "Mostrar grid",
+              "gridSize": "Tamanho do grid",
+              "language": "Idioma"
+            },
+            "dataManager": {
+              "open": "Gerenciador de dados",
+              "close": "Fechar",
+              "hint": "Editar a coleção, seus campos e modelos (apenas em desenvolvimento)"
+            },
             "search": {
               "placeholder": "Pesquisar",
               "clear": "Limpar busca",

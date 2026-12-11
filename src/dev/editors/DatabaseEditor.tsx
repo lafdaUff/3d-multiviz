@@ -114,8 +114,8 @@ function ModelCard({ item, onEdit, onDelete }: {
         )}
       </div>
       <div className="dm-model-card-actions">
-        <button className="dm-meta-action-btn" onClick={onEdit}>✎ Editar</button>
-        <button className="dm-meta-action-btn dm-meta-action-danger" onClick={onDelete}>⌫ Excluir</button>
+        <button className="dm-meta-action-btn" onClick={onEdit}><i className="fa-solid fa-pen" aria-hidden="true"></i>Editar</button>
+        <button className="dm-meta-action-btn dm-meta-action-danger" onClick={onDelete}><i className="fa-solid fa-trash-can" aria-hidden="true"></i>Excluir</button>
       </div>
     </div>
   );
@@ -157,7 +157,7 @@ function ArrayValueInput({ value, invalid, onChange }: {
             className="dm-chip-remove"
             title={`Remover ${v}`}
             onClick={() => onChange(value.filter((_, idx) => idx !== i))}
-          >✕</button>
+          ><i className="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </span>
       ))}
       <input
@@ -201,7 +201,7 @@ function CustomDataField({ cd, index, schema, error, onChange, onRemove }: {
             <option value="true">Sim</option>
             <option value="false">Não</option>
           </select>
-          <span className="dm-select-arrow">▾</span>
+          <span className="dm-select-arrow" aria-hidden="true"><i className="fa-solid fa-caret-down"></i></span>
         </div>
       );
     }
@@ -278,7 +278,7 @@ function CustomDataField({ cd, index, schema, error, onChange, onRemove }: {
           className="dm-meta-action-btn dm-meta-action-danger"
           title="Remover este metadado do modelo"
           onClick={() => onRemove(index)}
-        >✕</button>
+        ><i className="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
       {renderInput()}
       {error && <span className="dm-field-error">{error}</span>}
@@ -316,13 +316,13 @@ function GlbDropZone({ onFile, currentSlug }: {
       />
       {currentSlug ? (
         <>
-          <span className="dm-dropzone-icon">✓</span>
+          <span className="dm-dropzone-icon" aria-hidden="true"><i className="fa-solid fa-circle-check"></i></span>
           <span className="dm-dropzone-filename">{currentSlug}.glb</span>
           <span className="dm-dropzone-hint">Clique ou arraste para substituir</span>
         </>
       ) : (
         <>
-          <span className="dm-dropzone-icon">↑</span>
+          <span className="dm-dropzone-icon" aria-hidden="true"><i className="fa-solid fa-arrow-up-from-bracket"></i></span>
           <span className="dm-dropzone-label">Arraste o modelo .glb aqui</span>
           <span className="dm-dropzone-hint">ou clique para selecionar</span>
         </>
@@ -634,7 +634,7 @@ function ModelModal({ state, schema, onSave, onCancel, onChange }: {
                       <option value="" disabled>+ Preencher campo</option>
                       {availableFields.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
                     </select>
-                    <span className="dm-select-arrow">▾</span>
+                    <span className="dm-select-arrow" aria-hidden="true"><i className="fa-solid fa-caret-down"></i></span>
                   </div>
                 )}
               </div>

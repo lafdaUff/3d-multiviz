@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import DatabaseEditor from './editors/DatabaseEditor';
 import SchemaEditor from './editors/SchemaEditor';
 import CollectionConfigEditor from './editors/CollectionConfigEditor';
@@ -21,15 +22,18 @@ const TAB_SUBTITLES: Record<Tab, string> = {
 export default function DataManager() {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('config');
+  const { t } = useTranslation();
 
   return (
     <>
       <button
-        className="dm-toggle"
+        className={`dm-toggle${open ? ' open' : ''}`}
         onClick={() => setOpen(!open)}
-        title="Data Manager (Dev Only)"
+        aria-expanded={open}
+        title={open ? undefined : t('dataManager.hint')}
       >
-        {open ? '\u2715' : '\u2699'}
+        <i className={`fa-solid ${open ? 'fa-xmark' : 'fa-gear'}`} aria-hidden="true"></i>
+        <span className="dm-toggle-label">{open ? t('dataManager.close') : t('dataManager.open')}</span>
       </button>
 
       {open && (

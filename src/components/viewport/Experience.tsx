@@ -1,4 +1,4 @@
-import { useMemo, useState, useRef, useEffect, useCallback} from 'react';
+import { useMemo, useState, useRef, useEffect, useCallback, Suspense } from 'react';
 import * as THREE from 'three';
 import { Grid, OrbitControls } from '@react-three/drei';
 import { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -8,6 +8,7 @@ import gsap from 'gsap';
 import Model from './Model';
 import DraggableModel, { type DragOffsets } from './DraggableModel';
 import { RotationGesture, RotationGroup } from './RotationControls';
+import { DEFAULT_GRID, type GridSettings } from './gridSettings';
 import data from '../../data/database.json' with { type: 'json' }; 
 
 export interface ModelData {
@@ -26,6 +27,8 @@ export interface ModelData {
 interface ExperienceProps {
   onObjectSelect: (data: ModelData | null) => void;
   currentObjects?: ModelData[];
+  // Models the camera frames, when not only those shown: in 'mode3' both sides share one camera
+  frameObjects?: ModelData[];
   cameraLock?: boolean;
   syncedCameraRef?: React.RefObject<OrbitControlsImpl | null> | null;
   isMaster?: boolean;
@@ -34,6 +37,13 @@ interface ExperienceProps {
   onHoverChange?: (hovered: boolean) => void;
   selectedLink?: string | null;
   dragOffsets?: React.RefObject<DragOffsets>;
+  grid?: GridSettings;
+}
+
+// Catalogue dimensions are strings in centimeters: 0 when missing or invalid
+function toMeters(cm?: string) {
+  const value = parseFloat(cm ?? '');
+  return value > 0 ? value / 100 : 0;
 }
 
 function useRadialGradientBackground(color1: string, color2: string) {
@@ -58,6 +68,7 @@ function useRadialGradientBackground(color1: string, color2: string) {
 export function Experience({ 
   onObjectSelect, 
   currentObjects = [], 
+  frameObjects = currentObjects,
   cameraLock = false,
   syncedCameraRef,
   isMaster = false,
@@ -65,13 +76,13 @@ export function Experience({
   onViewChange,
   onHoverChange,
   selectedLink = null,
-  dragOffsets
+  dragOffsets,
+  grid = DEFAULT_GRID
 }: ExperienceProps) {
   const { camera, scene } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const [hoveredObject, setHoveredObject] = useState<THREE.Object3D | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const prevObjectCount = useRef(0);
   const rotationTarget = useRef<[number, number, number]>([0, 0, 0]);
   const hasRotated = useRef(false);
   const isViewChanged = useRef(false);
@@ -241,24 +252,6 @@ export function Experience({
   };
   
 
-  
-  // Auto-focus camera on the first object when it is added
-  useEffect(() => {
-    if (prevObjectCount.current === 0 && currentObjects.length > 0 && controlsRef.current) {
-      const firstObject = currentObjects[0];
-      const x = objectPositions[0] ?? 0;
-      let distance = 1.5;
-      if (firstObject.dimensions?.altura) {
-        const h = parseFloat(firstObject.dimensions.altura) / 100;
-        if (!isNaN(h) && h > 0) distance = h + 0.08;
-      }
-      camera.position.set(x, distance * 0.5, distance);
-      controlsRef.current.target.set(x, 0, 0);
-      controlsRef.current.update();
-    }
-    prevObjectCount.current = currentObjects.length;
-  }, [currentObjects.length]);
-
   const handleBackgroundClick = () => {
     if (hasRotated.current) return;
     clearSelection();
@@ -267,40 +260,40 @@ export function Experience({
   const fitCameraToObjects = useCallback(() => {
     if (!controlsRef.current) return;
 
-    const maxHeight = currentObjects.reduce((max, obj) => {
-      if (obj.dimensions?.altura) {
-        const h = parseFloat(obj.dimensions.altura) / 100;
-        if (!isNaN(h) && h > max) return h;
-      }
-      return max;
-    }, 0);
+    // Largest extent of the framed models along each axis
+    let maxHeight = 0, maxWidth = 0, maxDepth = 0;
+    for (const obj of frameObjects) {
+      const height = toMeters(obj.dimensions?.altura);
+      maxHeight = Math.max(maxHeight, height);
+      maxWidth = Math.max(maxWidth, toMeters(obj.dimensions?.largura) || height);
+      maxDepth = Math.max(maxDepth, toMeters(obj.dimensions?.profundidade) || height);
+    }
+    const effectiveHeight = maxHeight > 0 ? maxHeight : 1;
 
     const perspCam = camera as THREE.PerspectiveCamera;
-    const vFov = perspCam.fov * (Math.PI / 180);
+    const tanHalfFov = Math.tan(perspCam.fov * (Math.PI / 180) / 2);
     const aspect = perspCam.aspect || 1;
 
     const totalWidth = objectPositions.length > 1
       ? objectPositions[objectPositions.length - 1] - objectPositions[0]
       : 0;
 
-    const effectiveHeight = maxHeight > 0 ? maxHeight : 1;
-    // Distance needed to fit the tallest model vertically (with padding)
-    const distForHeight = (effectiveHeight * 2.2) / (2 * Math.tan(vFov / 2));
-    // Distance needed to fit all objects horizontally (with padding)
-    const distForWidth = totalWidth > 0
-      ? (totalWidth * 2.2) / (2 * Math.tan(vFov / 2) * aspect)
-      : 0;
+    // Distances that fit the tallest model vertically and the row of models horizontally (with padding)
+    const distForHeight = (effectiveHeight * 2.2) / (2 * tanHalfFov);
+    const distForWidth = (Math.max(totalWidth, maxWidth) * 2.2) / (2 * tanHalfFov * aspect);
+    // Both reach the middle of the models, whose front is half a depth closer to the camera
+    const distance = Math.max(distForHeight, distForWidth) + maxDepth / 2;
 
-    const baseZ = Math.max(distForHeight, distForWidth);
-    const yOffset = effectiveHeight * 0.5;
+    // Models stand on the floor, except with the camera locked, where they are centered on it
+    const targetY = cameraLock ? 0 : effectiveHeight / 2;
     const centerX = objectPositions.length > 0
       ? (objectPositions[0] + objectPositions[objectPositions.length - 1]) / 2
       : 0;
 
-    camera.position.set(centerX, yOffset, baseZ);
-    controlsRef.current.target.set(centerX, 0, 0);
+    camera.position.set(centerX, targetY + effectiveHeight * 0.5, distance);
+    controlsRef.current.target.set(centerX, targetY, 0);
     controlsRef.current.update();
-  }, [camera, currentObjects, objectPositions]);
+  }, [camera, cameraLock, frameObjects, objectPositions]);
 
   useEffect(() => {
     if (!cameraLock) return;
@@ -327,6 +320,16 @@ export function Experience({
   useEffect(() => {
     resetView.current?.();
   }, [resetToken]);
+
+  // A newly added model reframes the camera around all of them, as the reset view button does.
+  // Mounting is already covered by the effect above, so the links start as the current ones.
+  const framedLinks = useRef(new Set(frameObjects.map(object => object.link)));
+  useEffect(() => {
+    const links = new Set(frameObjects.map(object => object.link));
+    const hasNewModel = [...links].some(link => !framedLinks.current.has(link));
+    framedLinks.current = links;
+    if (hasNewModel) resetView.current?.();
+  }, [frameObjects]);
 
   return (
     <>
@@ -355,8 +358,12 @@ export function Experience({
         <meshBasicMaterial transparent opacity={0} />
       </mesh>
 
-      {(!cameraLock && !syncedCameraRef) && (
-        <Grid infiniteGrid cellColor="gray" sectionColor="#2b2b2b" cellSize={1} sectionSize={2} fadeDistance={70} fadeStrength={0.5} />
+      {/* One line every grid.size, so the spacing reads as the size chosen: section lines are left
+          out, as they would paint over every other line. The grid fades out 70 cells away whatever
+          their size, since smaller cells blur into a flat gray sooner, and it follows the camera so
+          a short fade still covers wherever it goes */}
+      {(!cameraLock && !syncedCameraRef && grid.visible) && (
+        <Grid infiniteGrid followCamera cellColor="gray" cellSize={grid.size} sectionThickness={0} fadeDistance={grid.size * 70} fadeStrength={0.5} />
       )}
 
       {cameraLock && <RotationGesture target={rotationTarget} onRotate={markViewChanged} movedRef={hasRotated} />}
@@ -365,6 +372,10 @@ export function Experience({
       {/* Renderiza todos os modelos do arquivo de dados */}
       {currentObjects.map((modelInfo, index) => (
         <group key={modelInfo.link} position={[objectPositions[index] ?? 0, 0, 0]} >
+          {/* Each model waits for its own file. Without this boundary a loading model suspends the
+              Canvas, which holds back every update of the page until it arrives, the loading
+              indicator included */}
+          <Suspense fallback={null}>
           {cameraLock ? (
             <RotationGroup target={rotationTarget}>
               <Model
@@ -399,6 +410,7 @@ export function Experience({
             />
           )
           }
+          </Suspense>
         </group>
       ))}
       

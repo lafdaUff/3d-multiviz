@@ -88,8 +88,8 @@ export default function CollectionConfigEditor() {
             placeholder="https://..."
           />
         </div>
-        <button className="dm-config-action-btn">⬡ Alterar tema</button>
-        <button className="dm-config-action-btn">A Alterar fonte</button>
+        <button className="dm-config-action-btn"><i className="fa-solid fa-palette" aria-hidden="true"></i> Alterar tema</button>
+        <button className="dm-config-action-btn"><i className="fa-solid fa-font" aria-hidden="true"></i> Alterar fonte</button>
         <button className="dm-config-save-btn" onClick={handleSave}>
           {saved ? 'Salvo!' : 'Salvar Configurações'}
         </button>

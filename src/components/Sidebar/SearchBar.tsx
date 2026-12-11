@@ -32,7 +32,7 @@ export default function SearchBar({ value, onChange, onToggleFilters, filtersOpe
                 title={t("filters.open")}
                 onClick={onToggleFilters}
             >
-                <i className="fa-solid fa-sliders"></i>
+                <i className="fa-solid fa-filter"></i>
                 {activeFilters > 0 && <span className="filter-toggle-count">{activeFilters}</span>}
             </button>
         </div>

@@ -217,23 +217,123 @@ small{
   color: var(--text-color);
 }
 
-.viewport-config{
-  position: relative;
+/* ---------- opções avançadas ---------- */
+
+.viewport-config-toggle{
+  background: none;
+  border: none;
+  border-radius: 0;
+  font: inherit;
+  font-size: var(--step-0);
+  color: var(--text-color);
+}
+.viewport-config-toggle:hover{
+  border: none;
+}
+.viewport-config-toggle i{
+  transition: transform 0.3s ease-in-out;
+}
+.viewport-config-toggle[aria-expanded="true"] i{
+  transform: rotate(90deg);
 }
 
-.viewport-config-selector{
+/* Placed against the right edge of the top bar's buttons, so it stays inside the viewport
+   whatever the width */
+.viewport-config-panel{
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  position: absolute;
-  top: 40px;
-  left: 50%;
-  transform: translateX(-50%);
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  padding: 14px;
+  border-radius: 15px;
+  background-color: var(--renderer-color-2);
+  border: 1px solid var(--renderer-color-1);
+  pointer-events: all;
+  cursor: default;
+  text-align: left;
+  animation: fadeIn 0.15s ease-in;
+}
+.viewport-config-title{
+  font-weight: 600;
+}
+.viewport-config-section{
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.viewport-config-label{
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: rgba(255,255,255,0.6);
+}
+.viewport-config-panel .mode-button{
+  flex: 1;
+  padding: 6px 9px;
+  white-space: nowrap;
+}
+.viewport-config-panel .mode-button:disabled{
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.viewport-config-panel .mode-button:disabled:hover{
+  border: 1px solid transparent;
+}
+
+.viewport-config-switch{
+  display: flex;
   align-items: center;
-  justify-content: center;
-  border: 1px solid var(--text-color);
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  font-size: var(--step--1);
+  text-align: left;
+}
+.viewport-config-switch:hover{
+  border: none;
+}
+.switch-track{
+  position: relative;
+  flex-shrink: 0;
+  width: 32px;
+  height: 18px;
   border-radius: 30px;
-  color: var(--text-color);
+  border: 1px solid var(--text-color);
+  transition: background-color 0.15s ease-in-out;
+}
+.switch-track::after{
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--text-color);
+  transition: transform 0.15s ease-in-out, background-color 0.15s ease-in-out;
+}
+.viewport-config-switch[aria-checked="true"] .switch-track{
+  background-color: var(--text-color);
+}
+.viewport-config-switch[aria-checked="true"] .switch-track::after{
+  transform: translateX(14px);
+  background-color: var(--bg-color);
+}
+
+@media (prefers-reduced-motion: reduce){
+  .viewport-config-toggle i,
+  .switch-track,
+  .switch-track::after{
+    transition: none;
+  }
 }
 
 .mode-button{
@@ -258,6 +358,7 @@ small{
 }
 
 .viewportInteraction{
+  position: relative;
   gap: 10px;
   align-content: center;
   align-items: flex-start;
@@ -289,6 +390,42 @@ small{
   font-size: var(--step--1);
   white-space: nowrap;
   animation: fadeBounce 0.4s ease-in;
+}
+.loading-indicator{
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: 30px;
+  background-color: #141414;
+  font-family: 'poppins';
+  font-weight: 600;
+  font-size: var(--step--1);
+  white-space: nowrap;
+  /* Waits a moment before showing, so models that load at once don't flash it */
+  animation: fadeIn 0.2s ease-in 0.15s both;
+}
+.loading-spinner{
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: var(--text-color);
+  animation: spin 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce){
+  .loading-spinner{
+    animation-duration: 2.4s;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 #viewer{
   width: 100%;

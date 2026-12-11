@@ -49,8 +49,8 @@ function MetaCard({ name, description, id, type, onEdit, onDelete }: {
         <>
           <div className="dm-meta-divider" />
           <div className="dm-meta-actions">
-            <button className="dm-meta-action-btn" onClick={onEdit}>✎ Editar</button>
-            <button className="dm-meta-action-btn dm-meta-action-danger" onClick={onDelete}>⌫ Excluir</button>
+            <button className="dm-meta-action-btn" onClick={onEdit}><i className="fa-solid fa-pen" aria-hidden="true"></i>Editar</button>
+            <button className="dm-meta-action-btn dm-meta-action-danger" onClick={onDelete}><i className="fa-solid fa-trash-can" aria-hidden="true"></i>Excluir</button>
           </div>
         </>
       )}

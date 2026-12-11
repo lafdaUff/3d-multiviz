@@ -1,5 +1,8 @@
-import i18n from "../../i18n";
+import { useContext } from "react";
 import ModeSelector from "./ModeSelector";
+import ViewportConfig from "./ViewportConfig";
+import { type GridSettings } from "./gridSettings";
+import ModeContext from "../../ModeContext";
 import { useTranslation } from "react-i18next";
 import { useDataFile } from "../../dev/useDataManager";
 
@@ -12,9 +15,11 @@ interface TopBarProps {
   toggleInfoScreen?: () => void;
   toggleLock: () => void;
   isCameraLocked?: boolean;
+  grid: GridSettings;
+  onGridChange: (grid: GridSettings) => void;
 }
 
-export default function TopBar({toggleInfoScreen, toggleLock, isCameraLocked} : TopBarProps) {
+export default function TopBar({toggleInfoScreen, toggleLock, isCameraLocked, grid, onGridChange} : TopBarProps) {
 
   function handleFullscreen() {
     const viewport = document.getElementById('viewport');
@@ -26,13 +31,8 @@ export default function TopBar({toggleInfoScreen, toggleLock, isCameraLocked} : 
       }
     }
   }
-  function toggleLanguage() {
-    const currentLang = i18n.language;
-    const newLang = currentLang === 'en' ? 'pt' : 'en';
-    i18n.changeLanguage(newLang);
-  }
-
   const { t } = useTranslation();
+  const { currentMode } = useContext(ModeContext);
   const { data: config } = useDataFile<CollectionConfig>('collectionconfig');
 
   return (
@@ -42,12 +42,10 @@ export default function TopBar({toggleInfoScreen, toggleLock, isCameraLocked} : 
             <p id="objectDesc">{config?.autoria || t("collection.desc")}</p>
       </div>
       <div className="viewportInteraction flex">
-        <p id="lock-btn" className="viewportBtn" onClick={toggleLanguage}>
-            <strong>{i18n.language === 'pt' ? 'PT' : 'EN'}</strong>
-        </p>
+        {currentMode === 'mode1' && <ViewportConfig grid={grid} onGridChange={onGridChange} />}
         <ModeSelector />
         <p id="help-mode-btn" className="viewportBtn" onClick={toggleInfoScreen}>
-            <i className="fa-regular fa-circle-question"></i>
+            <i className="fa-solid fa-circle-question"></i>
         </p>
         <p className="viewportBtn">
             <i id="fullscreenBtn" className="fa-solid fa-up-right-and-down-left-from-center" onClick={handleFullscreen}></i>
